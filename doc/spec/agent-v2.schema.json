@@ -1,0 +1,809 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sweeppkg:agent:v2",
+  "title": "Sweepkg agent v2",
+  "description": "One stdout result or one stderr diagnostic. Accept additive fields. Saved reports never authorize changes.",
+  "oneOf": [{"$ref":"#/$defs/capabilities"},{"$ref":"#/$defs/diagnostic"},{"$ref":"#/$defs/report"}],
+  "$defs": {
+    "tool": {
+      "type": "object",
+      "required": ["name","version"],
+      "properties": {"name":{"const":"sweep-pkg"},"version":{"type":"string","minLength":1}}
+    },
+    "pathID": {"type":"string","pattern":"^host:path:[0-9a-f]{32}$"},
+    "groupID": {"type":"string","pattern":"^host:group:[0-9a-f]{32}$"},
+    "foldID": {"type":"string","pattern":"^host:fold:[0-9a-f]{32}$"},
+    "coverage": {"enum":["complete","partial","unavailable"]},
+    "gap": {
+      "type": "object",
+      "required": ["code","subject","reason"],
+      "properties": {
+        "code": {"type":"string","minLength":1},
+        "subject": {"type":"string"},
+        "reason": {"type":"string"}
+      }
+    },
+    "grade": {"enum":["safe","caution","protected"]},
+    "confidence": {"enum":["high","medium","low","unknown"]},
+    "volume": {
+      "type": "object",
+      "required": ["device"],
+      "properties": {"device":{"type":"integer","minimum":0},"mountPoint":{"type":"string"}}
+    },
+    "accounting": {
+      "type": "object",
+      "required": ["footprintBytes","mayBeDelayedBySnapshots","reclaimConfidence","confidenceReasons"],
+      "properties": {
+        "footprintBytes": {"type":"integer","minimum":0},
+        "mayBeDelayedBySnapshots": {"type":"boolean"},
+        "reclaimConfidence": {"$ref":"#/$defs/confidence"},
+        "confidenceReasons": {"type":"array","items":{"type":"string"}},
+        "estimatedImmediateReclaimBytes": {"type":"integer","minimum":0},
+        "privateBytes": {"type":"integer","minimum":0},
+        "reclaimableSharedBytes": {"type":"integer","minimum":0},
+        "retainedSharedBytes": {"type":"integer","minimum":0},
+        "unresolvedBytes": {"type":"integer","minimum":0},
+        "safeFootprintBytes": {"type":"integer","minimum":0}
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "kind",
+        "tool",
+        "interactive",
+        "executionAllowed",
+        "resultKind",
+        "diagnosticKind",
+        "documents",
+        "exitCodes"
+      ],
+      "properties": {
+        "schemaVersion": {"const":2},
+        "kind": {"const":"agent_capabilities"},
+        "tool": {"$ref":"#/$defs/tool"},
+        "interactive": {"const":false},
+        "executionAllowed": {"const":false},
+        "resultKind": {"const":"resource_report"},
+        "diagnosticKind": {"const":"agent_diagnostic"},
+        "localMetadata": {
+          "type": "object",
+          "required": ["flag","commands","graphProviders","graphSkipSizeFlag","launchesPackageManagers","inspectsRunningProcesses"],
+          "properties": {
+            "flag": {"const":"--local-metadata"},
+            "commands": {"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","minLength":1}},
+            "graphProviders": {"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","minLength":1}},
+            "graphSkipSizeFlag": {"const":"--no-size"},
+            "launchesPackageManagers": {"const":false},
+            "inspectsRunningProcesses": {"const":false}
+          }
+        },
+        "documents": {
+          "type": "object",
+          "required": ["scan","disk","graph","estimate","plan","verify"],
+          "properties": {
+            "scan": {"const":"project_size"},
+            "disk": {"const":"disk"},
+            "graph": {"const":"graph"},
+            "estimate": {"const":"reclaim_estimate"},
+            "plan": {"const":"reclaim_plan"},
+            "verify": {"const":"reclaim_verification"}
+          }
+        },
+        "exitCodes": {
+          "type": "object",
+          "required": ["result","failure","invalid_arguments","cancelled"],
+          "properties": {
+            "result": {"const":0},
+            "failure": {"const":1},
+            "invalid_arguments": {"const":2},
+            "cancelled": {"const":130}
+          }
+        }
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "required": ["schemaVersion","kind","code","message","exitCode"],
+      "properties": {
+        "schemaVersion": {"const":2},
+        "kind": {"const":"agent_diagnostic"},
+        "code": {"type":"string","minLength":1},
+        "message": {"type":"string"},
+        "exitCode": {"type":"integer"}
+      },
+      "oneOf": [
+        {"properties":{"code":{"enum":["invalid_arguments"]},"exitCode":{"enum":[2]}}},
+        {"properties":{"code":{"enum":["partial"]},"exitCode":{"enum":[0,1]}}},
+        {
+          "properties": {
+            "code": {"enum":["unavailable","report_failed","integrity_failed"]},
+            "exitCode": {"enum":[1]}
+          }
+        },
+        {"properties":{"code":{"enum":["cancelled"]},"exitCode":{"enum":[130]}}}
+      ]
+    },
+    "report": {
+      "type": "object",
+      "required": ["schemaVersion","kind","tool","phase","coverage","gaps","executionAllowed","document"],
+      "properties": {
+        "schemaVersion": {"const":2},
+        "kind": {"const":"resource_report"},
+        "tool": {"$ref":"#/$defs/tool"},
+        "phase": {"enum":["scan","estimate","preview","verification"]},
+        "coverage": {"$ref":"#/$defs/coverage"},
+        "gaps": {"type":"array","items":{"$ref":"#/$defs/gap"}},
+        "executionAllowed": {"const":false},
+        "document": {"type":"object"}
+      },
+      "if": {"properties":{"coverage":{"const":"complete"}}},
+      "then": {"properties":{"gaps":{"type":"array","maxItems":0}}},
+      "else": {"properties":{"gaps":{"type":"array","minItems":1}}},
+      "oneOf": [
+        {"properties":{"phase":{"const":"scan"},"document":{"$ref":"#/$defs/project_size"}}},
+        {"properties":{"phase":{"const":"scan"},"document":{"$ref":"#/$defs/disk"}}},
+        {"properties":{"phase":{"const":"scan"},"document":{"$ref":"#/$defs/graph"}}},
+        {
+          "properties": {"phase":{"const":"estimate"},"document":{"$ref":"#/$defs/reclaim_estimate"}}
+        },
+        {
+          "properties": {"phase":{"const":"preview"},"document":{"$ref":"#/$defs/reclaim_plan"}}
+        },
+        {
+          "properties": {
+            "phase": {"const":"verification"},
+            "document": {"$ref":"#/$defs/reclaim_verification"}
+          }
+        }
+      ],
+      "allOf": [
+        {
+          "if": {"properties":{"coverage":{"const":"complete"}}},
+          "then": {
+            "properties": {"document":{"type":"object","properties":{"coverage":{"const":"complete"}}}}
+          }
+        },
+        {
+          "if": {"properties":{"coverage":{"const":"partial"}}},
+          "then": {
+            "properties": {"document":{"type":"object","properties":{"coverage":{"const":"partial"}}}}
+          }
+        },
+        {
+          "if": {"properties":{"coverage":{"const":"unavailable"}}},
+          "then": {
+            "properties": {"document":{"type":"object","properties":{"coverage":{"const":"unavailable"}}}}
+          }
+        }
+      ]
+    },
+    "resource": {
+      "type": "object",
+      "required": ["id","resourceID","source","category","pathBytes","footprintBytes","evidenceRefs"],
+      "properties": {
+        "id": {"$ref":"#/$defs/groupID"},
+        "resourceID": {"$ref":"#/$defs/pathID"},
+        "source": {"type":"string"},
+        "category": {"type":"string","minLength":1},
+        "pathBytes": {"type":"integer","minimum":0},
+        "footprintBytes": {"type":"integer","minimum":0},
+        "evidenceRefs": {"type":"array","items":{"type":"string"}},
+        "projectRoot": {"type":"string"},
+        "worktreeRoot": {"type":"string"}
+      }
+    },
+    "project_size": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "generatedAt",
+        "tool",
+        "kind",
+        "coverage",
+        "gaps",
+        "scanRoot",
+        "scope",
+        "resources",
+        "summary",
+        "spaceAccounting",
+        "projects",
+        "sharedFiles",
+        "blockerCodes",
+        "nextQuery"
+      ],
+      "properties": {
+        "schemaVersion": {"const":2},
+        "generatedAt": {"type":"string","minLength":1},
+        "tool": {"$ref":"#/$defs/tool"},
+        "kind": {"const":"project_size"},
+        "coverage": {"$ref":"#/$defs/coverage"},
+        "gaps": {"type":"array","items":{"$ref":"#/$defs/gap"}},
+        "scanRoot": {"type":"string"},
+        "scope": {
+          "type": "object",
+          "required": ["target","root","path","inputPath"],
+          "properties": {
+            "target": {"const":"host"},
+            "root": {"type":"string"},
+            "path": {"type":"string"},
+            "inputPath": {"type":"string"}
+          }
+        },
+        "resources": {"type":"array","items":{"$ref":"#/$defs/resource"}},
+        "summary": {
+          "type": "object",
+          "required": [
+            "projectCount",
+            "fileCount",
+            "directoryEntryCount",
+            "gapCount",
+            "issueCount",
+            "blockerCount"
+          ],
+          "properties": {
+            "projectCount": {"type":"integer","minimum":0},
+            "fileCount": {"type":"integer","minimum":0},
+            "directoryEntryCount": {"type":"integer","minimum":0},
+            "gapCount": {"type":"integer","minimum":0},
+            "issueCount": {"type":"integer","minimum":0},
+            "blockerCount": {"type":"integer","minimum":0}
+          }
+        },
+        "spaceAccounting": {
+          "type": "object",
+          "required": ["footprintBytes","pathBytes","measurementComplete","confidenceReasons"],
+          "properties": {
+            "footprintBytes": {"type":"integer","minimum":0},
+            "pathBytes": {"type":"integer","minimum":0},
+            "measurementComplete": {"type":"boolean"},
+            "confidenceReasons": {"type":"array","items":{"type":"string"}},
+            "stableFootprintBytes": {"type":"integer","minimum":0},
+            "estimatedImmediateReclaimBytes": {"type":"integer","minimum":0},
+            "privateBytes": {"type":"integer","minimum":0},
+            "reclaimableSharedBytes": {"type":"integer","minimum":0},
+            "retainedSharedBytes": {"type":"integer","minimum":0},
+            "unresolvedBytes": {"type":"integer","minimum":0}
+          }
+        },
+        "projects": {"type":"array","items":{"type":"object"}},
+        "sharedFiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["device","inode","allocatedBytes","linkCount","sources","evidenceRefs"],
+            "properties": {
+              "device": {"type":"integer","minimum":0},
+              "inode": {"type":"integer","minimum":0},
+              "allocatedBytes": {"type":"integer","minimum":0},
+              "linkCount": {"type":"integer","minimum":0},
+              "sources": {"type":"array","items":{"type":"object"}},
+              "evidenceRefs": {"type":"array","items":{"type":"string"}}
+            }
+          }
+        },
+        "blockerCodes": {"type":"array","items":{"type":"string"}},
+        "nextQuery": {"type":"array","items":{"type":"string"}}
+      }
+    },
+    "diskNode": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "path",
+        "isDirectory",
+        "isSymlink",
+        "category",
+        "safety",
+        "physicalBytes",
+        "logicalBytes",
+        "reclaimableBytes",
+        "cautionBytes",
+        "fileCount",
+        "dirCount"
+      ],
+      "properties": {
+        "id": {"type":"string","minLength":1},
+        "name": {"type":"string"},
+        "path": {"type":"string"},
+        "isDirectory": {"type":"boolean"},
+        "isSymlink": {"type":"boolean"},
+        "category": {"type":"string","minLength":1},
+        "safety": {"$ref":"#/$defs/grade"},
+        "physicalBytes": {"type":"integer","minimum":0},
+        "logicalBytes": {"type":"integer","minimum":0},
+        "reclaimableBytes": {"type":"integer","minimum":0},
+        "cautionBytes": {"type":"integer","minimum":0},
+        "fileCount": {"type":"integer","minimum":0},
+        "dirCount": {"type":"integer","minimum":0},
+        "isCollapsedOther": {"type":"boolean"},
+        "collapsedCount": {"type":"integer","minimum":0},
+        "fileKind": {"type":"string","minLength":1},
+        "lastModifiedAt": {"type":"string"},
+        "children": {"type":"array","items":{"$ref":"#/$defs/diskNode"}}
+      },
+      "if": {
+        "type": "object",
+        "required": ["isCollapsedOther"],
+        "properties": {"isCollapsedOther":{"const":true}}
+      },
+      "then": {"properties":{"id":{"$ref":"#/$defs/foldID"}}},
+      "else": {"properties":{"id":{"$ref":"#/$defs/pathID"}}}
+    },
+    "disk": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "generatedAt",
+        "tool",
+        "kind",
+        "targetPath",
+        "maxDepth",
+        "topChildren",
+        "minPercent",
+        "root",
+        "summary",
+        "spaceAccounting",
+        "byCategory",
+        "volumeDiagnostics",
+        "warnings"
+      ],
+      "properties": {
+        "schemaVersion": {"const":2},
+        "generatedAt": {"type":"string","minLength":1},
+        "tool": {"$ref":"#/$defs/tool"},
+        "kind": {"const":"disk"},
+        "targetPath": {"type":"string"},
+        "maxDepth": {"type":"integer","minimum":0},
+        "topChildren": {"type":"integer","minimum":1},
+        "minPercent": {"type":"number","minimum":0,"maximum":100},
+        "root": {"$ref":"#/$defs/diskNode"},
+        "summary": {
+          "type": "object",
+          "required": [
+            "totalPhysicalBytes",
+            "totalLogicalBytes",
+            "reclaimableBytes",
+            "cautionBytes",
+            "fileCount",
+            "dirCount"
+          ],
+          "properties": {
+            "totalPhysicalBytes": {"type":"integer","minimum":0},
+            "totalLogicalBytes": {"type":"integer","minimum":0},
+            "reclaimableBytes": {"type":"integer","minimum":0},
+            "cautionBytes": {"type":"integer","minimum":0},
+            "fileCount": {"type":"integer","minimum":0},
+            "dirCount": {"type":"integer","minimum":0}
+          }
+        },
+        "spaceAccounting": {"$ref":"#/$defs/accounting"},
+        "byCategory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["category","physicalBytes","sharePercent","reclaimableBytes","cautionBytes"],
+            "properties": {
+              "category": {"type":"string","minLength":1},
+              "physicalBytes": {"type":"integer","minimum":0},
+              "sharePercent": {"type":"number"},
+              "reclaimableBytes": {"type":"integer","minimum":0},
+              "cautionBytes": {"type":"integer","minimum":0}
+            }
+          }
+        },
+        "volumeDiagnostics": {"type":"array","items":{"type":"object"}},
+        "warnings": {"type":"array","items":{"type":"string"}}
+      }
+    },
+    "node": {
+      "type": "object",
+      "required": [
+        "id",
+        "instanceId",
+        "clusterId",
+        "name",
+        "version",
+        "provider",
+        "inDegree",
+        "outDegree",
+        "isLeaf",
+        "isOrphan",
+        "isDuplicate"
+      ],
+      "properties": {
+        "id": {"type":"string","minLength":1},
+        "instanceId": {"type":"string","minLength":1},
+        "clusterId": {"type":"string","minLength":1},
+        "name": {"type":"string"},
+        "version": {"type":"string"},
+        "provider": {"type":"string","minLength":1},
+        "inDegree": {"type":"integer","minimum":0},
+        "outDegree": {"type":"integer","minimum":0},
+        "isLeaf": {"type":"boolean"},
+        "isOrphan": {"type":"boolean"},
+        "isDuplicate": {"type":"boolean"},
+        "environmentId": {"type":"string","minLength":1},
+        "environmentLabel": {"type":"string"},
+        "installPath": {"type":"string"},
+        "installedOnRequest": {"type":"boolean"},
+        "ownBytes": {"type":"integer","minimum":0},
+        "exclusiveBytes": {"type":"integer","minimum":0},
+        "sharedBytes": {"type":"integer","minimum":0},
+        "closureBytes": {"type":"integer","minimum":0}
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": ["id","kind","source","target"],
+      "properties": {
+        "id": {"type":"string","minLength":1},
+        "kind": {"enum":["depends_on","duplicate_of"]},
+        "source": {"type":"string","minLength":1},
+        "target": {"type":"string","minLength":1}
+      }
+    },
+    "cluster": {
+      "type": "object",
+      "required": ["id","provider","displayName","nodeCount"],
+      "properties": {
+        "id": {"type":"string","minLength":1},
+        "provider": {"type":"string","minLength":1},
+        "displayName": {"type":"string"},
+        "nodeCount": {"type":"integer","minimum":0},
+        "environmentId": {"type":"string","minLength":1},
+        "environmentLabel": {"type":"string"},
+        "totalBytes": {"type":"integer","minimum":0},
+        "runtimeProviderNodeId": {"type":"string","minLength":1}
+      }
+    },
+    "clusterLink": {
+      "type": "object",
+      "required": ["id","kind","sourceNodeId","targetClusterId"],
+      "properties": {
+        "id": {"type":"string","minLength":1},
+        "kind": {"const":"runtime_provides"},
+        "sourceNodeId": {"type":"string","minLength":1},
+        "targetClusterId": {"type":"string","minLength":1}
+      }
+    },
+    "graph": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "generatedAt",
+        "tool",
+        "kind",
+        "mode",
+        "nodes",
+        "edges",
+        "clusters",
+        "clusterLinks",
+        "summary",
+        "warnings"
+      ],
+      "properties": {
+        "schemaVersion": {"const":2},
+        "generatedAt": {"type":"string","minLength":1},
+        "tool": {"$ref":"#/$defs/tool"},
+        "kind": {"const":"graph"},
+        "mode": {"const":"live"},
+        "nodes": {"type":"array","items":{"$ref":"#/$defs/node"}},
+        "edges": {"type":"array","items":{"$ref":"#/$defs/edge"}},
+        "clusters": {"type":"array","items":{"$ref":"#/$defs/cluster"}},
+        "clusterLinks": {"type":"array","items":{"$ref":"#/$defs/clusterLink"}},
+        "summary": {
+          "type": "object",
+          "required": [
+            "nodeCount",
+            "edgeCount",
+            "clusterCount",
+            "clusterLinkCount",
+            "orphanCount",
+            "duplicateGroupCount"
+          ],
+          "properties": {
+            "nodeCount": {"type":"integer","minimum":0},
+            "edgeCount": {"type":"integer","minimum":0},
+            "clusterCount": {"type":"integer","minimum":0},
+            "clusterLinkCount": {"type":"integer","minimum":0},
+            "orphanCount": {"type":"integer","minimum":0},
+            "duplicateGroupCount": {"type":"integer","minimum":0},
+            "totalBytes": {"type":"integer","minimum":0}
+          }
+        },
+        "warnings": {"type":"array","items":{"type":"string"}}
+      }
+    },
+    "reclaim_estimate": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "generatedAt",
+        "tool",
+        "kind",
+        "targets",
+        "totalFootprintBytes",
+        "spaceAccounting",
+        "volumeDiagnostics",
+        "isComplete",
+        "warnings"
+      ],
+      "properties": {
+        "schemaVersion": {"const":2},
+        "generatedAt": {"type":"string","minLength":1},
+        "tool": {"$ref":"#/$defs/tool"},
+        "kind": {"const":"reclaim_estimate"},
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["resourceID","path","exists","footprintBytes","fileCount","isComplete"],
+            "properties": {
+              "resourceID": {"$ref":"#/$defs/pathID"},
+              "path": {"type":"string"},
+              "exists": {"type":"boolean"},
+              "footprintBytes": {"type":"integer","minimum":0},
+              "fileCount": {"type":"integer","minimum":0},
+              "isComplete": {"type":"boolean"},
+              "volumeMountPoint": {"type":"string"}
+            }
+          },
+          "minItems": 1
+        },
+        "totalFootprintBytes": {"type":"integer","minimum":0},
+        "spaceAccounting": {"$ref":"#/$defs/accounting"},
+        "volumeDiagnostics": {"type":"array","items":{"type":"object"}},
+        "isComplete": {"type":"boolean"},
+        "warnings": {"type":"array","items":{"type":"string"}}
+      }
+    },
+    "planItem": {
+      "type": "object",
+      "required": [
+        "resourceID",
+        "id",
+        "path",
+        "target",
+        "grade",
+        "rebuildCost",
+        "volume",
+        "reasonCodes",
+        "reasons",
+        "evidenceRefs",
+        "action",
+        "parameters",
+        "impact",
+        "protectionScope",
+        "recovery",
+        "verification"
+      ],
+      "properties": {
+        "resourceID": {"$ref":"#/$defs/pathID"},
+        "id": {"type":"string","minLength":1},
+        "path": {"type":"string","minLength":1},
+        "target": {"const":"host"},
+        "grade": {"$ref":"#/$defs/grade"},
+        "rebuildCost": {"type":"string","minLength":1},
+        "volume": {"$ref":"#/$defs/volume"},
+        "reasonCodes": {"type":"array","items":{"type":"string"}},
+        "reasons": {"type":"array","items":{"type":"string"}},
+        "evidenceRefs": {"type":"array","items":{"type":"string"}},
+        "action": {"const":"preview_remove_exact_directory"},
+        "parameters": {"type":"array","items":{"type":"string"}},
+        "impact": {"type":"string"},
+        "protectionScope": {"type":"array","items":{"type":"string"}},
+        "recovery": {"type":"string"},
+        "verification": {"type":"array","items":{"type":"string"}},
+        "spaceAccounting": {"$ref":"#/$defs/accounting"}
+      }
+    },
+    "choice": {
+      "type": "object",
+      "required": [
+        "id",
+        "selected",
+        "excluded",
+        "volume",
+        "goalBytes",
+        "spaceAccounting",
+        "rebuildCost",
+        "goalStatus",
+        "reasons",
+        "selectedCount",
+        "excludedCount"
+      ],
+      "properties": {
+        "id": {"type":"string","minLength":1},
+        "selected": {"type":"array","items":{"$ref":"#/$defs/planItem"}},
+        "excluded": {"type":"array","items":{"$ref":"#/$defs/planItem"}},
+        "volume": {"$ref":"#/$defs/volume"},
+        "goalBytes": {"type":"integer","minimum":1},
+        "spaceAccounting": {"$ref":"#/$defs/accounting"},
+        "rebuildCost": {"type":"array","items":{"type":"string"}},
+        "goalStatus": {"enum":["estimated_met","shortfall","unknown"]},
+        "reasons": {"type":"array","items":{"type":"string"}},
+        "selectedCount": {"type":"integer","minimum":0},
+        "excludedCount": {"type":"integer","minimum":0},
+        "shortfallBytes": {"type":"integer","minimum":0}
+      }
+    },
+    "reclaim_plan": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "generatedAt",
+        "tool",
+        "kind",
+        "executionAllowed",
+        "coverage",
+        "gaps",
+        "scope",
+        "summary",
+        "blockerCodes",
+        "nextQuery",
+        "plans"
+      ],
+      "properties": {
+        "schemaVersion": {"const":2},
+        "generatedAt": {"type":"string","minLength":1},
+        "tool": {"$ref":"#/$defs/tool"},
+        "kind": {"const":"reclaim_plan"},
+        "executionAllowed": {"const":false},
+        "coverage": {"$ref":"#/$defs/coverage"},
+        "gaps": {"type":"array","items":{"$ref":"#/$defs/gap"}},
+        "scope": {
+          "type": "object",
+          "required": ["target","roots","volumePath","protect","visibility"],
+          "properties": {
+            "target": {"const":"host"},
+            "roots": {"type":"array","items":{"type":"string"},"minItems":1},
+            "volumePath": {"type":"string","minLength":1},
+            "protect": {"type":"array","items":{"type":"string"}},
+            "visibility": {"enum":["all_visible_processes","explicit_pids"]},
+            "preserveRecentDays": {"type":"integer","minimum":0},
+            "pids": {"type":"array","items":{"type":"integer","minimum":1}}
+          }
+        },
+        "summary": {
+          "type": "object",
+          "required": ["candidateCount","planCount","gapCount","issueCount","blockerCount"],
+          "properties": {
+            "candidateCount": {"type":"integer","minimum":0},
+            "planCount": {"type":"integer","minimum":0},
+            "gapCount": {"type":"integer","minimum":0},
+            "issueCount": {"type":"integer","minimum":0},
+            "blockerCount": {"type":"integer","minimum":0}
+          }
+        },
+        "blockerCodes": {"type":"array","items":{"type":"string"}},
+        "nextQuery": {"type":"array","items":{"type":"string"}},
+        "plans": {"type":"array","items":{"$ref":"#/$defs/choice"}},
+        "observationID": {"type":"string","pattern":"^observation:1:[0-9a-f]{64}$"}
+      },
+      "if": {"properties":{"coverage":{"const":"complete"}}},
+      "then": {
+        "type": "object",
+        "required": ["observationID"],
+        "properties": {"observationID":{"type":"string","minLength":1}}
+      },
+      "else": {"properties":{"observationID":false}}
+    },
+    "integrity": {
+      "type": "object",
+      "required": [
+        "passed",
+        "checkedProtectedRootCount",
+        "checkedProtectedFileCount",
+        "missingProtectedPaths",
+        "modifiedProtectedPaths",
+        "addedProtectedPaths",
+        "checkedRepositoryCount",
+        "checkedBranchCount",
+        "missingBranches",
+        "changedBranches",
+        "warnings"
+      ],
+      "properties": {
+        "passed": {"type":"boolean"},
+        "checkedProtectedRootCount": {"type":"integer","minimum":0},
+        "checkedProtectedFileCount": {"type":"integer","minimum":0},
+        "missingProtectedPaths": {"type":"array","items":{"type":"string"}},
+        "modifiedProtectedPaths": {"type":"array","items":{"type":"string"}},
+        "addedProtectedPaths": {"type":"array","items":{"type":"string"}},
+        "checkedRepositoryCount": {"type":"integer","minimum":0},
+        "checkedBranchCount": {"type":"integer","minimum":0},
+        "missingBranches": {"type":"array","items":{"type":"object"}},
+        "changedBranches": {"type":"array","items":{"type":"object"}},
+        "warnings": {"type":"array","items":{"type":"string"}}
+      }
+    },
+    "reclaim_verification": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "generatedAt",
+        "tool",
+        "kind",
+        "beforeFile",
+        "afterFile",
+        "beforeAt",
+        "afterAt",
+        "footprintBeforeBytes",
+        "footprintAfterBytes",
+        "footprintDeltaBytes",
+        "footprintReducedBytes",
+        "targetDeltas",
+        "volumeDeltas",
+        "reclaimConfidence",
+        "integrity",
+        "recommendations",
+        "isComplete",
+        "warnings"
+      ],
+      "properties": {
+        "schemaVersion": {"const":2},
+        "generatedAt": {"type":"string","minLength":1},
+        "tool": {"$ref":"#/$defs/tool"},
+        "kind": {"const":"reclaim_verification"},
+        "beforeFile": {"type":"string","minLength":1},
+        "afterFile": {"type":"string","minLength":1},
+        "beforeAt": {"type":"string","minLength":1},
+        "afterAt": {"type":"string","minLength":1},
+        "footprintBeforeBytes": {"type":"integer","minimum":0},
+        "footprintAfterBytes": {"type":"integer","minimum":0},
+        "footprintDeltaBytes": {"type":"integer"},
+        "footprintReducedBytes": {"type":"integer","minimum":0},
+        "targetDeltas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "resourceID",
+              "path",
+              "existedBefore",
+              "existsAfter",
+              "footprintBeforeBytes",
+              "footprintAfterBytes",
+              "footprintDeltaBytes",
+              "isComplete"
+            ],
+            "properties": {
+              "resourceID": {"$ref":"#/$defs/pathID"},
+              "path": {"type":"string"},
+              "existedBefore": {"type":"boolean"},
+              "existsAfter": {"type":"boolean"},
+              "footprintBeforeBytes": {"type":"integer","minimum":0},
+              "footprintAfterBytes": {"type":"integer","minimum":0},
+              "footprintDeltaBytes": {"type":"integer"},
+              "isComplete": {"type":"boolean"}
+            }
+          }
+        },
+        "volumeDeltas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["mountPoint"],
+            "properties": {
+              "mountPoint": {"type":"string","minLength":1},
+              "availableDeltaBytes": {"type":"integer"},
+              "usedDeltaBytes": {"type":"integer"},
+              "vmUsedDeltaBytes": {"type":"integer"},
+              "availableDeltaMinusEstimateBytes": {"type":"integer"}
+            }
+          }
+        },
+        "reclaimConfidence": {"$ref":"#/$defs/confidence"},
+        "integrity": {"$ref":"#/$defs/integrity"},
+        "recommendations": {"type":"array","items":{"type":"string"}},
+        "isComplete": {"type":"boolean"},
+        "warnings": {"type":"array","items":{"type":"string"}},
+        "baselineSpaceAccounting": {"$ref":"#/$defs/accounting"},
+        "affectedProjects": {"type":"array","items":{"type":"object"}}
+      }
+    }
+  }
+}

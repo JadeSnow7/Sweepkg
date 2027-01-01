@@ -1,0 +1,44 @@
+Sweepkg
+Copyright 2026 JadeSnow7
+
+The project-owned software source in this public edition is licensed under
+GNU General Public License version 3 only (GPL-3.0-only). The full license is
+provided in LICENSE. Existing copyright and attribution notices remain in
+force. This public edition changes the project-owned source licensing,
+public documentation and distribution notices from the earlier edition.
+
+Earlier SweepPkg releases were distributed under Apache License 2.0. That
+license is preserved verbatim in LICENSES/Apache-2.0.txt. This edition does
+not withdraw permissions already granted for those releases or replace
+any third-party license or notice.
+
+Swift Argument Parser
+Copyright (c) 2020 Apple Inc. and the Swift project authors
+
+Swift Argument Parser is an external dependency pinned in Package.resolved
+at revision 6a52f3251125d74daf04fcbd5e6f08a75d074382. Its original Apache 2.0
+license with Runtime Library Exception is retained verbatim in
+LICENSES/swift-argument-parser.txt. Its source and notices are available at
+https://github.com/apple/swift-argument-parser/tree/6a52f3251125d74daf04fcbd5e6f08a75d074382.
+Other third-party components remain subject to their respective licenses.
+
+Brand and artwork rights
+
+The Sweepkg name, logos, application icon, screenshots and artwork are not
+included in the new GPL grant for software source. Project-owned branding
+and artwork remain all rights reserved. In particular this includes the
+project-owned portions of macOS/Resources/AppIcon.icns, the PDF files under
+doc/unification and doc/acceptance, and the PNG screenshots under
+doc/acceptance. The application icon was reused from SwiftSweep, as
+recorded in doc/unification/assets.md. Reused and third-party material
+remains subject to its original permissions and the rights of its owners.
+This notice makes no new claim of ownership over third-party material and
+does not revoke any existing license or permission.
+
+Distribution
+
+Retain LICENSE, NOTICE and LICENSES when redistributing this edition.
+Provide the corresponding source for distributed GPL binaries as required
+by LICENSE. Build scripts and dependency pins are included in this source
+repository. The Homebrew formula retained here targets the earlier
+Apache-2.0 v0.5.0 binaries, not a release of this GPL edition.
