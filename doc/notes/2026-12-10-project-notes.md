@@ -42,4 +42,4 @@ SweepPkg 作为 SwiftSweep 重启后的第一个独立项目，优先交付只�
 
 技术演进优先保持机器接口稳定：先用文件保存 JSON 快照，为输出结构标注版本，让 Agent 直接调用命令行。SQLite 数据库、交互式终端界面和 MCP（模型上下文协议）服务均属于后续选项。多环境识别、依赖分析和体积统计仍是规划中的能力。
 
-讨论来源：[《仓库拆分决策》](https://chatgpt.com/c/6b1a3fb2-19a8-83ea-8eaa-854d94a5a0f4) · [SwiftSweep 提取基线](https://github.com/JadeSnow7/SwiftSweep/tree/ab62275f30aa95fa2f7c2f591382cc61aacb02d4)
+提取来源：[SwiftSweep 提取基线](https://github.com/JadeSnow7/SwiftSweep/tree/ab62275f30aa95fa2f7c2f591382cc61aacb02d4)
