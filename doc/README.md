@@ -1,6 +1,6 @@
 # Sweepkg 文档
 
-当前公开源码仓库为 [JadeSnow7/Sweepkg](https://github.com/JadeSnow7/Sweepkg)。本公开版的源码许可见 [GPL-3.0-only](../LICENSE)，素材与第三方声明见 [NOTICE](../NOTICE)。验收、决策和资产归档中的旧名称及公开仓库链接按原始证据保留。
+当前公开源码仓库为 [JadeSnow7/Sweepkg](https://github.com/JadeSnow7/Sweepkg)。本公开版的源码许可见 [GPL-3.0-only](../LICENSE)，素材与第三方声明见 [NOTICE](../NOTICE)。v0.5.0 原版 Apache-2.0 附件的当前下载入口见[安装说明](../README.md#安装)。更早验收、决策和资产归档中的旧名称及历史仓库链接按原始证据保留。
 
 Sweepkg 延续 [SwiftSweep](https://github.com/JadeSnow7/SwiftSweep) 的开发空间和软件包分析能力。`v0.5.0` 已于 2026-12-30 发布，统一架构中的独立 CLI 和 macOS 三栏只读工作区共用 Swift 核心，保留跨目标只读盘点和比较。M4 的 Atomium 实际任务验收仍延后。
 

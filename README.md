@@ -2,7 +2,7 @@
 
 Sweepkg 是面向开发者和 AI Agent 的包管理与开发空间诊断工具，提供**多环境包盘点与依赖图、单次内存快照、Git Worktree 安全审计、编译产物与包/AI 缓存分析，以及语义磁盘树与一站式可回收空间体检**。
 
-项目源码位于 [JadeSnow7/Sweepkg](https://github.com/JadeSnow7/Sweepkg)。本公开版采用 GNU GPL 第 3 版，仅此版本（`GPL-3.0-only`）。商标、图标、截图和美术的权利边界及第三方声明见 [NOTICE](NOTICE)。历史 Release、附件和验收链接保留原地址。
+项目源码位于 [JadeSnow7/Sweepkg](https://github.com/JadeSnow7/Sweepkg)。本公开版采用 GNU GPL 第 3 版，仅此版本（`GPL-3.0-only`）。商标、图标、截图和美术的权利边界及第三方声明见 [NOTICE](NOTICE)。更早版本的历史 Release 和验收链接保留原出处。
 
 命令行和 Homebrew 安装名沿用 `sweep-pkg`，macOS 应用文件名仍为 `SweepPkg.app`。
 
@@ -28,11 +28,27 @@ open -n .build/apps/release/SweepPkg.app --args --folder "$PWD/macOS"
 
 ## 安装
 
-通过 Homebrew Tap（第三方软件源）安装预编译版本，支持 macOS arm64 和 Linux x86_64，并自动安装 zsh、bash、fish 补全脚本。当前 v0.5.0 下载仍来自[原公开仓库](https://github.com/JadeSnow7/SweepPkg/releases/tag/v0.5.0)，这些旧版二进制采用 Apache-2.0，本公开版没有重新发布这些附件。
+通过 Homebrew Tap（第三方软件源）安装预编译版本，支持 macOS arm64 和 Linux x86_64，并自动安装 zsh、bash、fish 补全脚本。[v0.5.0 Release](https://github.com/JadeSnow7/Sweepkg/releases/tag/v0.5.0) 提供原版附件的原样副本，版本和摘要不变，继续采用 Apache-2.0。当前主线的项目自有源码采用 GPL-3.0-only。
 
 ```sh
 brew install jadesnow7/tap/sweep-pkg
 sweep-pkg --version
+```
+
+也可直接下载适合平台的原版压缩包，并下载 [SHA256SUMS.txt](https://github.com/JadeSnow7/Sweepkg/releases/download/v0.5.0/SHA256SUMS.txt) 核对摘要。
+
+| 平台 | 直接下载 | SHA-256 |
+| --- | --- | --- |
+| macOS arm64 | [sweep-pkg_0.5.0_darwin_arm64.tar.gz](https://github.com/JadeSnow7/Sweepkg/releases/download/v0.5.0/sweep-pkg_0.5.0_darwin_arm64.tar.gz) | `3b89c3180205286e9894e88103579790fc95a00b5051a20189d71407928c14c2` |
+| Linux x86_64 | [sweep-pkg_0.5.0_linux_x86_64.tar.gz](https://github.com/JadeSnow7/Sweepkg/releases/download/v0.5.0/sweep-pkg_0.5.0_linux_x86_64.tar.gz) | `c996131afce43443631af4e3fbccdba815b036a60b041cbf15ac0b2618e10b6e` |
+
+在下载目录运行对应平台的命令，将输出与摘要文件中同名文件的记录逐字比对。一致后再解压使用。
+
+```sh
+# macOS arm64
+shasum -a 256 sweep-pkg_0.5.0_darwin_arm64.tar.gz
+# Linux x86_64
+sha256sum sweep-pkg_0.5.0_linux_x86_64.tar.gz
 ```
 
 从源码构建需要 Swift 6.0 或更新版本，macOS 最低支持 13。在仓库根目录运行以下命令，构建产物位于 `.build/release/sweep-pkg`。
